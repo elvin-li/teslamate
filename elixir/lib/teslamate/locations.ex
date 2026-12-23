@@ -303,6 +303,38 @@ defmodule TeslaMate.Locations do
     GeoFence.changeset(geofence, attrs)
   end
 
+
+  def list_geofence_tariffs(%GeoFence{id: id}), do: list_geofence_tariffs(id)
+
+  def list_geofence_tariffs(geofence_id) when is_integer(geofence_id) do
+    Repo.all(
+      from t in GeoFenceTariff,
+        where: t.geofence_id == ^geofence_id,
+        order_by: [asc: t.start_minute, asc: t.id]
+    )
+  end
+
+  def replace_geofence_tariffs(%GeoFence{id: geofence_id}, raw_rules) when is_list(raw_rules) do
+    changesets =
+      Enum.map(raw_rules, fn attrs ->
+        %GeoFenceTariff{geofence_id: geofence_id}
+        |> GeoFenceTariff.changeset(Map.put(attrs, :geofence_id, geofence_id))
+      end)
+
+    if Enum.all?(changesets, & &1.valid?) do
+      normalized = Enum.map(changesets, &Ecto.Changeset.apply_changes/1)
+
+      with :ok <- GeoFenceTariff.validate_schedule(normalized) do
+        Repo.transaction(fn ->
+          Repo.delete_all(from t in GeoFenceTariff, where: t.geofence_id == ^geofence_id)
+          Enum.map(changesets, &Repo.insert!/1)
+        end)
+      end
+    else
+      {:error, Enum.find(changesets, &(not &1.valid?))}
+    end
+  end
+
   alias TeslaMate.Log.ChargingProcess
 
   def count_charging_processes_without_costs(%{latitude: _, longitude: _, radius: _} = geofence) do

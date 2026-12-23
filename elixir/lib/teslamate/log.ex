@@ -254,10 +254,21 @@ defmodule TeslaMate.Log do
     window_start =
       opts |> Keyword.get_lazy(:now, &DateTime.utc_now/0) |> DateTime.add(-10, :day)
 
+    missing_elevation =
+      from(p in Position,
+        where:
+          p.drive_id == parent_as(:drive).id and is_nil(p.elevation) and
+            not stream_position?(p),
+        select: 1
+      )
+
     from(drive in Drive,
+      as: :drive,
       left_join: queued in @terrain_elevation_queue,
       on: queued.drive_id == drive.id,
-      where: drive.start_date > ^window_start or not is_nil(queued.drive_id),
+      where:
+        not is_nil(queued.drive_id) or
+          (drive.start_date > ^window_start and exists(missing_elevation)),
       order_by: [
         asc: is_nil(drive.end_date),
         asc_nulls_first: queued.attempted_at,

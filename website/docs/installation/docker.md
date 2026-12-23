@@ -111,3 +111,8 @@ The `docker-compose.yml` below publishes TeslaMate (port 4000) and Grafana (port
 ## Update
 
 To update the running TeslaMate configuration to the latest version, follow: [Upgrading to a new version](../upgrading.mdx)
+
+
+## Optional: Grafana-Free Deployment (Built-in Web Dashboards)
+
+TeslaMate includes a native built-in dashboard engine (`/dashboards`) that reads and executes the bundled `grafana/dashboards/*.json` definitions directly in read-only PostgreSQL transactions. On memory-constrained hosts (Raspberry Pi, NAS, Home Assistant boxes), you can omit the `grafana` service from `docker-compose.yml` altogether and leave **Grafana URL** blank in Settings — the top **Dashboards** menu will render all dashboards natively inside TeslaMate on port `4000`, saving ~350 MB of RAM.

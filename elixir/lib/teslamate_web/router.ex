@@ -46,6 +46,8 @@ defmodule TeslaMateWeb.Router do
       live "/geo-fences/new", GeoFenceLive.Form
       live "/geo-fences/:id/edit", GeoFenceLive.Form
       live "/charge-cost/:id", ChargeLive.Cost
+      live "/dashboards", DashboardLive.Index
+      live "/dashboards/:uid", DashboardLive.Show
       live "/import", ImportLive.Index
     end
   end
